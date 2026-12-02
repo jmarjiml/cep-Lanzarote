@@ -238,14 +238,50 @@ def main() -> int:
         except Exception as exc:
             errors.append(f"Entrada {url}: {exc}")
             logging.warning(errors[-1])
-    # Catálogo independiente: no altera los criterios de cartelería abierta.
+    # Catálogo independiente, con búsqueda ampliada para cursos en marcha.
+    archive = dict(found)
+    sources = [FEED + f"?paged={n}" for n in range(1, 26)]
+    # La búsqueda RSS recupera además esta formación conocida aunque no esté
+    # entre las últimas publicaciones. No modifica la cartelera de inscripción.
+    sources.insert(0, BASE + "?s=formas+de+habitar&feed=rss2")
+    for feed_url in sources:
+        try:
+            xml = ET.fromstring(get(feed_url).content)
+            items = xml.findall("./channel/item")
+            if not items and "paged=" in feed_url:
+                break
+            for item in items:
+                link = (item.findtext("link") or "").strip()
+                if not link or link in archive or link in excluded:
+                    continue
+                title = normal(BeautifulSoup(item.findtext("title") or "", "html.parser").get_text())
+                try:
+                    published = parsedate_to_datetime(item.findtext("pubDate") or "").date()
+                except Exception:
+                    published = today
+                if not (today - timedelta(days=400) <= published <= today):
+                    continue
+                content = item.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or item.findtext("description") or ""
+                archive[link] = (title, published, content)
+        except Exception as exc:
+            logging.warning("RSS histórico %s: %s", feed_url, exc)
+            if "paged=" in feed_url:
+                break
+    known_url = BASE + "2026/09/18/curso-formas-de-habitar-una-mirada-educativa-a-la-arquitectura-tradicional/"
+    if known_url not in archive and known_url not in excluded:
+        archive[known_url] = ("CURSO: FORMAS DE HABITAR: UNA MIRADA EDUCATIVA A LA ARQUITECTURA TRADICIONAL", date(2026,9,18), "")
     historico = []
-    for url, (title, published, feed_html) in found.items():
+    current_images = {e["url"]: e["image"] for e in entries}
+    for url, (title, published, feed_html) in archive.items():
         opt = manual.get(url, {})
         if opt.get("exclude"):
             continue
         try:
-            img = opt.get("image")
+            img = opt.get("image") or current_images.get(url)
+            if not img:
+                # RSS primero para evitar cientos de solicitudes innecesarias.
+                soup = BeautifulSoup(feed_html, "html.parser")
+                img = image_for(feed_html, soup, url)
             if not img:
                 page = BeautifulSoup(get(url).text, "html.parser")
                 img = image_for(feed_html, page, url)
@@ -264,10 +300,6 @@ def main() -> int:
     (ROOT / "site" / "revision.json").write_text(json.dumps({"pending_review": ambiguous, "errors": errors}, ensure_ascii=False, indent=2), encoding="utf-8")
     logging.info("RSS OK: %s entradas; %s abiertas; %s para revisar", len(found), len(entries), len(ambiguous))
     return 0 if feed_success else 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
 
 
 if __name__ == "__main__":
