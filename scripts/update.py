@@ -238,6 +238,25 @@ def main() -> int:
         except Exception as exc:
             errors.append(f"Entrada {url}: {exc}")
             logging.warning(errors[-1])
+    # Catálogo independiente: no altera los criterios de cartelería abierta.
+    historico = []
+    for url, (title, published, feed_html) in found.items():
+        opt = manual.get(url, {})
+        if opt.get("exclude"):
+            continue
+        try:
+            img = opt.get("image")
+            if not img:
+                page = BeautifulSoup(get(url).text, "html.parser")
+                img = image_for(feed_html, page, url)
+            if img and urlparse(img).scheme in ("http", "https"):
+                historico.append({"title": title, "url": url, "image": img,
+                                  "published": published.isoformat()})
+        except Exception as exc:
+            logging.warning("Histórico %s: %s", url, exc)
+    historico.sort(key=lambda x: x["published"], reverse=True)
+    (ROOT / "site").mkdir(exist_ok=True)
+    (ROOT / "site" / "historico.json").write_text(json.dumps({"updated": now.isoformat(), "entries": historico}, ensure_ascii=False, indent=2), encoding="utf-8")
     entries.sort(key=lambda x: x["published"], reverse=True)
     out = ROOT / "site" / "carteles.json"
     out.parent.mkdir(exist_ok=True)
@@ -245,6 +264,10 @@ def main() -> int:
     (ROOT / "site" / "revision.json").write_text(json.dumps({"pending_review": ambiguous, "errors": errors}, ensure_ascii=False, indent=2), encoding="utf-8")
     logging.info("RSS OK: %s entradas; %s abiertas; %s para revisar", len(found), len(entries), len(ambiguous))
     return 0 if feed_success else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
 
 
 if __name__ == "__main__":
