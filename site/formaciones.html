@@ -6,18 +6,20 @@
 <title>Formaciones de hoy · CEP Lanzarote</title>
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{overflow:hidden}
 body{margin:0;background:#103747;color:#fff;font-family:Arial,sans-serif;height:100dvh;display:flex;flex-direction:column;padding:3vh 4vw;gap:2vh}
 header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff50;padding-bottom:2vh}
 h1{font-size:clamp(22px,3vw,54px);margin:0}
 header p{margin:5px 0;color:#b5d9e1}
 #clock{font-size:clamp(24px,4vw,70px);font-weight:bold;text-align:right}
 #date{text-align:right}
-main{flex:1;min-height:0;display:grid;grid-template-columns:48% 1fr;gap:3vw;background:#f8fafb;color:#103747;border-radius:20px;padding:3vh 3vw;align-items:center}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,48%) minmax(0,1fr);gap:3vw;background:#f8fafb;color:#103747;border-radius:20px;padding:3vh 3vw;align-items:center;grid-template-rows:minmax(0,1fr)}
 #poster{height:100%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #poster img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 #fallback{font-size:clamp(28px,5vw,70px);font-weight:bold;text-align:center}
 #title{font-size:clamp(24px,3.8vw,64px);line-height:1.12;margin:0 0 2vh}
-#room{font-size:clamp(32px,5vw,90px);font-weight:bold;overflow-wrap:anywhere}
+#room{font-size:clamp(28px,4.2vw,72px);font-weight:bold;overflow-wrap:anywhere}
 #hours{font-size:clamp(22px,3vw,48px);font-weight:bold}
 small{font-size:clamp(15px,1.6vw,26px);color:#55717a}
 hr{border:0;border-top:1px solid #ccd9dd;margin:3vh 0}
@@ -84,32 +86,26 @@ function titleVariants(title){
   return [...variants].filter(Boolean);
 }
 function matchTitle(eventTitle, posterTitle){
-  const evVariants=titleVariants(eventTitle);
-  const posterNorm=normalize(posterTitle);
-  let best=0;
-  for(const v of evVariants){
-    const vn=normalize(v);
-    const a=words(v); const b=words(posterTitle);
-    const common=[...new Set(a)].filter(w=>b.includes(w)).length;
-    const score1=common/Math.max(1,Math.min(a.length||1,b.length||1));
-    const score2=posterNorm.includes(vn)&&vn.length>6 ? 1 : (vn.includes(posterNorm)&&posterNorm.length>6 ? .9 : 0);
-    const score=Math.max(score1,score2);
-    if(score>best) best=score;
-  }
-  return best;
+  const b=words(posterTitle); let best=0;
+  for(const v of titleVariants(eventTitle)){
+    const a=[...new Set(words(v))]; if(!a.length)continue;
+    const n=a.filter(w=>b.includes(w)).length;
+    const phrase=a.join(' '), target=b.join(' ');
+    if(a.length>=2 && (' '+target+' ').includes(' '+phrase+' ')) best=Math.max(best, .92 + .08*n/Math.max(a.length,b.length));
+    else if(n>=2) best=Math.max(best, .8*n/a.length+.2*n/Math.max(a.length,b.length));
+    else if(a.length===1 && target===phrase) best=Math.max(best,.95);
+  } return best;
 }
 function match(title){
-  let best=null;
-  for(const p of catalog){
-    const s=matchTitle(title,p.title);
-    if(!best||s>best.score) best={poster:p,score:s};
-  }
-  return best&&best.score>=0.66?best.poster:null;
+  const ranked=catalog.map(p=>({p,s:matchTitle(title,p.title)})).filter(x=>x.s>=.72).sort((a,b)=>b.s-a.s);
+  return ranked.length && (!ranked[1] || ranked[0].s-ranked[1].s>=.025) ? ranked[0].p:null;
 }
+let renderToken=0;
 function render(){
+  const token=++renderToken;
   const e=events[idx%Math.max(1,events.length)];
   $('main').className=e?'':'empty';
-  $('image').hidden=true; $('fallback').hidden=false;
+  $('image').hidden=true; $('image').removeAttribute('src'); $('fallback').hidden=false;
   if(!e){
     $('title').textContent=day===dayKey()?'Hoy no hay formaciones programadas':'Calendario no disponible';
     $('hours').textContent='';
@@ -122,10 +118,11 @@ function render(){
   $('hours').textContent=e.inicio?`${e.inicio} – ${e.fin}`:'Todo el día';
   const p=match(clean||e.titulo);
   if(p){
-    const im=$('image');
-    im.onload=()=>{im.hidden=false;$('fallback').hidden=true;};
-    im.onerror=()=>{im.hidden=true;$('fallback').hidden=false;};
-    im.src=p.image;
+    const probe=new Image();
+    probe.referrerPolicy='no-referrer';
+    probe.onload=()=>{if(token!==renderToken)return;const im=$('image');im.referrerPolicy='no-referrer';im.src=p.image;im.hidden=false;$('fallback').hidden=true;};
+    probe.onerror=()=>{};
+    probe.src=p.image;
   }
 }
 async function posters(){
@@ -177,4 +174,3 @@ setInterval(()=>{ if(events.length){ idx=(idx+1)%events.length; render(); } },15
 </script>
 </body>
 </html>
-
