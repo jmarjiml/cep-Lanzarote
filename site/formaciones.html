@@ -1,18 +1,180 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Formaciones de hoy · CEP Lanzarote</title><style>
-*{box-sizing:border-box}body{margin:0;background:#103747;color:white;font-family:Arial,sans-serif;height:100dvh;display:flex;flex-direction:column;padding:3vh 4vw;gap:2vh}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff50;padding-bottom:2vh}h1{font-size:clamp(22px,3vw,54px);margin:0}header p{margin:5px 0;color:#b5d9e1}#clock{font-size:clamp(24px,4vw,70px);font-weight:bold;text-align:right}#date{text-align:right}main{flex:1;min-height:0;display:grid;grid-template-columns:48% 1fr;gap:3vw;background:#f8fafb;color:#103747;border-radius:20px;padding:3vh 3vw;align-items:center}#poster{height:100%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}#poster img{max-width:100%;max-height:100%;object-fit:contain}#fallback{font-size:clamp(28px,5vw,70px);font-weight:bold;text-align:center}#title{font-size:clamp(24px,3.8vw,64px);line-height:1.12;margin:2vh 0}#room{font-size:clamp(32px,5vw,90px);font-weight:bold;overflow-wrap:anywhere}#hours{font-size:clamp(22px,3vw,48px);font-weight:bold}#state{color:#17665e;font-weight:bold;font-size:clamp(16px,1.8vw,32px)}small{font-size:clamp(15px,1.6vw,26px);color:#55717a}hr{border:0;border-top:1px solid #ccd9dd;margin:3vh 0}footer{display:flex;justify-content:space-between;color:#b5d9e1;font-size:clamp(12px,1.2vw,20px)}main.empty{display:flex;justify-content:center;text-align:center}main.empty #poster{display:none}main.empty #details{width:100%}main.empty #location{display:none}@media(orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:minmax(0,55%) 1fr;gap:1vh}#title{font-size:4.5vw}#room{font-size:6vw}hr{margin:1vh 0}}
-</style></head><body><header><div><h1>CEP LANZAROTE</h1><p>FORMACIONES DE HOY</p></div><div><div id="clock"></div><div id="date"></div></div></header><main class="empty" id="main"><div id="poster"><div id="fallback">CEP<br>LANZAROTE</div><img id="image" hidden alt="Cartel de la formación"></div><div id="details"><div id="state"></div><h2 id="title">Conectando con el calendario…</h2><div id="hours"></div><div id="location"><hr><small>LUGAR DE IMPARTICIÓN</small><div id="room"></div></div></div></main><footer><span>Centro del Profesorado de Lanzarote</span><span id="status"></span></footer><script>
-const CONFIG_URL = 'https://script.google.com/macros/s/AKfycbyao3R6Tg2qrHcLXAgsyaLjQsn8Nq9JRi2GgJ3fMfbi7viERzQ9fcWY2UMKyxNWLl7g/exec';
-const endpoint = new URLSearchParams(location.search).get('calendar') || CONFIG_URL;
-const $=id=>document.getElementById(id);let events=[],catalog=[],idx=0,day='',lastOK=0,seq=0;
-const fmt=(opts)=>new Intl.DateTimeFormat('es-ES',{timeZone:'Atlantic/Canary',...opts}).format(new Date());
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formaciones de hoy · CEP Lanzarote</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#103747;color:#fff;font-family:Arial,sans-serif;height:100dvh;display:flex;flex-direction:column;padding:3vh 4vw;gap:2vh}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff50;padding-bottom:2vh}
+h1{font-size:clamp(22px,3vw,54px);margin:0}
+header p{margin:5px 0;color:#b5d9e1}
+#clock{font-size:clamp(24px,4vw,70px);font-weight:bold;text-align:right}
+#date{text-align:right}
+main{flex:1;min-height:0;display:grid;grid-template-columns:48% 1fr;gap:3vw;background:#f8fafb;color:#103747;border-radius:20px;padding:3vh 3vw;align-items:center}
+#poster{height:100%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#poster img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#fallback{font-size:clamp(28px,5vw,70px);font-weight:bold;text-align:center}
+#title{font-size:clamp(24px,3.8vw,64px);line-height:1.12;margin:0 0 2vh}
+#room{font-size:clamp(32px,5vw,90px);font-weight:bold;overflow-wrap:anywhere}
+#hours{font-size:clamp(22px,3vw,48px);font-weight:bold}
+small{font-size:clamp(15px,1.6vw,26px);color:#55717a}
+hr{border:0;border-top:1px solid #ccd9dd;margin:3vh 0}
+footer{display:flex;justify-content:space-between;color:#b5d9e1;font-size:clamp(12px,1.2vw,20px)}
+main.empty{display:flex;justify-content:center;text-align:center}
+main.empty #poster{display:none}
+main.empty #details{width:100%}
+main.empty #location{display:none}
+@media(orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:minmax(0,55%) 1fr;gap:1vh}#title{font-size:4.5vw}#room{font-size:6vw}hr{margin:1vh 0}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>CEP LANZAROTE</h1>
+    <p>FORMACIONES DE HOY</p>
+  </div>
+  <div>
+    <div id="clock"></div>
+    <div id="date"></div>
+  </div>
+</header>
+<main class="empty" id="main">
+  <div id="poster">
+    <div id="fallback">CEP<br>LANZAROTE</div>
+    <img id="image" hidden alt="Cartel de la formación">
+  </div>
+  <div id="details">
+    <h2 id="title">Conectando con el calendario…</h2>
+    <div id="hours"></div>
+    <div id="location"><hr><small>LUGAR DE IMPARTICIÓN</small><div id="room"></div></div>
+  </div>
+</main>
+<footer><span>Centro del Profesorado de Lanzarote</span><span id="status"></span></footer>
+<script>
+const CONFIG_URL='https://script.google.com/macros/s/AKfycbyao3R6Tg2qrHcLXAgsyaLjQsn8Nq9JRi2GgJ3fMfbi7viERzQ9fcWY2UMKyxNWLl7g/exec';
+const endpoint=new URLSearchParams(location.search).get('calendar')||CONFIG_URL;
+const $=id=>document.getElementById(id);
+let events=[],catalog=[],idx=0,day='',lastOK=0,seq=0;
+const fmt=opts=>new Intl.DateTimeFormat('es-ES',{timeZone:'Atlantic/Canary',...opts}).format(new Date());
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Atlantic/Canary',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]).reduce((o,[k,v])=>(o[k]=v,o),{});
 function dayKey(){const x=today();return `${x.year}-${x.month}-${x.day}`;}
-function clock(){ $('clock').textContent=fmt({hour:'2-digit',minute:'2-digit'});$('date').textContent=fmt({weekday:'long',day:'numeric',month:'long',year:'numeric'});if(day&&day!==dayKey()){events=[];day='';render();refresh();}}
-const stop=new Set('curso cursos apu formacion taller jornada jornadas de del la las el los en y a para con un una al por sesion salida online presencial'.split(' '));
-function words(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!stop.has(w));}
-function match(title){const a=words(title);const ranked=catalog.map(p=>{const b=words(p.title),n=[...new Set(a)].filter(w=>b.includes(w)).length;return {p,n,s:n/Math.max(a.length,b.length,1)};}).filter(x=>x.n>=2&&x.s>=.48).sort((a,b)=>b.s-a.s);return ranked.length&&(!ranked[1]||ranked[0].s-ranked[1].s>=.12)?ranked[0].p:null;}
-function render(){const e=events[idx%Math.max(1,events.length)];$('main').className=e?'':'empty';$('image').hidden=true;$('fallback').hidden=false;if(!e){$('title').textContent=day===dayKey()?'Hoy no hay formaciones programadas':'Calendario no disponible';$('state').textContent='';$('hours').textContent='';return;}$('title').textContent=e.titulo;$('room').textContent=e.sala;$('hours').textContent=e.inicio?e.inicio+' – '+e.fin:'Todo el día';$('state').textContent=Date.now()<e.start?'PRÓXIMAMENTE':Date.now()<e.end?'EN CURSO':'FINALIZADA';const p=match(e.titulo);if(p){const im=$('image');im.onload=()=>{im.hidden=false;$('fallback').hidden=true;};im.onerror=()=>{im.hidden=true;$('fallback').hidden=false;};im.src=p.image;}}
-async function posters(){const all=await Promise.all(['carteles.json','historico.json'].map(async f=>{try{const r=await fetch(f+'?t='+Date.now());if(!r.ok)throw Error();return (await r.json()).entries||[];}catch{return [];}}));const unique=new Map();for(const p of all.flat())if(p.image&&p.title)unique.set(p.url||p.title,p);if(unique.size)catalog=[...unique.values()];render();}
-let busy=false;function refresh(){if(busy)return;if(!/^https:\/\/script\.google\.com\//.test(endpoint)){$('status').textContent='Configurar URL de Apps Script';return;}busy=true;const cb='cepCalendar_'+(++seq+Date.now());const s=document.createElement('script');let timeout;function finish(){clearTimeout(timeout);delete window[cb];s.remove();busy=false;}function fail(){finish();$('status').textContent='Sin conexión · reintentando';if(!lastOK||Date.now()-lastOK>300000){events=[];day='';render();}}window[cb]=data=>{finish();if(!data||data.fecha!==dayKey()||!Array.isArray(data.entries)){fail();return;}const before=JSON.stringify(events);events=data.entries;day=data.fecha;lastOK=Date.now();$('status').textContent=events.length+' formación(es) · actualizado '+fmt({hour:'2-digit',minute:'2-digit'});if(before!==JSON.stringify(events))idx=0;render();};s.onerror=fail;timeout=setTimeout(fail,20000);const u=new URL(endpoint);u.searchParams.set('callback',cb);u.searchParams.set('t',Date.now());s.src=u.href;document.head.appendChild(s);}
-clock();posters();refresh();setInterval(clock,1000);setInterval(refresh,60000);setInterval(posters,900000);setInterval(()=>{if(events.length){idx=(idx+1)%events.length;render();}},15000);
-</script></body></html>
+function clock(){ $('clock').textContent=fmt({hour:'2-digit',minute:'2-digit'}); $('date').textContent=fmt({weekday:'long',day:'numeric',month:'long',year:'numeric'}); if(day&&day!==dayKey()){events=[];day='';render();refresh();}}
+
+const stop=new Set('curso cursos apu formacion formación taller jornada jornadas de del la las el los en y a para con un una al por sesion sesión salida online presencial proyecto itinerario actividad'.split(' '));
+function normalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
+function words(s){return normalize(s).split(/\s+/).filter(w=>w.length>2&&!stop.has(w));}
+function cleanTitle(raw){
+  const text=String(raw||'').replace(/\s+/g,' ').trim();
+  if(!text) return '';
+  const parts=text.split(/\s*\.\s*/).map(x=>x.trim()).filter(Boolean);
+  if(parts.length>1){
+    const first=parts[0];
+    if(/^[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúüÜñÑ' -]{1,30}$/.test(first) && words(first).length<=3 && !/(curso|taller|jornada|formaci|proyecto|seminario|charla|webinar|salida|sesi[oó]n)/i.test(first)){
+      parts.shift();
+    }
+  }
+  return parts.join('. ');
+}
+function titleVariants(title){
+  const cleaned=cleanTitle(title);
+  const variants=new Set([String(title||''), cleaned]);
+  if(cleaned.includes('.')) variants.add(cleaned.split('.')[0].trim());
+  return [...variants].filter(Boolean);
+}
+function matchTitle(eventTitle, posterTitle){
+  const evVariants=titleVariants(eventTitle);
+  const posterNorm=normalize(posterTitle);
+  let best=0;
+  for(const v of evVariants){
+    const vn=normalize(v);
+    const a=words(v); const b=words(posterTitle);
+    const common=[...new Set(a)].filter(w=>b.includes(w)).length;
+    const score1=common/Math.max(1,Math.min(a.length||1,b.length||1));
+    const score2=posterNorm.includes(vn)&&vn.length>6 ? 1 : (vn.includes(posterNorm)&&posterNorm.length>6 ? .9 : 0);
+    const score=Math.max(score1,score2);
+    if(score>best) best=score;
+  }
+  return best;
+}
+function match(title){
+  let best=null;
+  for(const p of catalog){
+    const s=matchTitle(title,p.title);
+    if(!best||s>best.score) best={poster:p,score:s};
+  }
+  return best&&best.score>=0.66?best.poster:null;
+}
+function render(){
+  const e=events[idx%Math.max(1,events.length)];
+  $('main').className=e?'':'empty';
+  $('image').hidden=true; $('fallback').hidden=false;
+  if(!e){
+    $('title').textContent=day===dayKey()?'Hoy no hay formaciones programadas':'Calendario no disponible';
+    $('hours').textContent='';
+    $('room').textContent='';
+    return;
+  }
+  const clean=cleanTitle(e.titulo);
+  $('title').textContent=clean||e.titulo;
+  $('room').textContent=e.sala||'Pendiente';
+  $('hours').textContent=e.inicio?`${e.inicio} – ${e.fin}`:'Todo el día';
+  const p=match(clean||e.titulo);
+  if(p){
+    const im=$('image');
+    im.onload=()=>{im.hidden=false;$('fallback').hidden=true;};
+    im.onerror=()=>{im.hidden=true;$('fallback').hidden=false;};
+    im.src=p.image;
+  }
+}
+async function posters(){
+  const all=await Promise.all(['carteles.json','historico.json'].map(async f=>{try{const r=await fetch(f+'?t='+Date.now());if(!r.ok)throw Error();return (await r.json()).entries||[];}catch{return [];}}));
+  const unique=new Map();
+  for(const p of all.flat()) if(p.image&&p.title) unique.set(p.url||p.title,p);
+  if(unique.size) catalog=[...unique.values()];
+  render();
+}
+let busy=false;
+function refresh(){
+  if(busy) return;
+  if(!/^https:\/\/script\.google\.com\//.test(endpoint)){ $('status').textContent='Configurar URL de Apps Script'; return; }
+  busy=true;
+  const cb='cepCalendar_'+(++seq+Date.now());
+  const s=document.createElement('script');
+  let timeout;
+  function finish(){ clearTimeout(timeout); delete window[cb]; s.remove(); busy=false; }
+  function fail(){ finish(); $('status').textContent='Sin conexión · reintentando'; if(!lastOK||Date.now()-lastOK>300000){ events=[]; day=''; render(); } }
+  window[cb]=data=>{
+    finish();
+    if(!data||data.fecha!==dayKey()||!Array.isArray(data.entries)){ fail(); return; }
+    const before=JSON.stringify(events);
+    events=data.entries.map(e=>({
+      ...e,
+      titulo: cleanTitle(e.titulo||''),
+      start: e.start || (e.inicio ? Date.now() : null),
+      end: e.end || (e.fin ? Date.now() : null)
+    }));
+    day=data.fecha;
+    lastOK=Date.now();
+    $('status').textContent=events.length+' formación(es) · actualizado '+fmt({hour:'2-digit',minute:'2-digit'});
+    if(before!==JSON.stringify(events)) idx=0;
+    render();
+  };
+  s.onerror=fail;
+  timeout=setTimeout(fail,20000);
+  const u=new URL(endpoint);
+  u.searchParams.set('callback',cb);
+  u.searchParams.set('t',Date.now());
+  s.src=u.href;
+  document.head.appendChild(s);
+}
+clock(); posters(); refresh();
+setInterval(clock,1000);
+setInterval(refresh,60000);
+setInterval(posters,900000);
+setInterval(()=>{ if(events.length){ idx=(idx+1)%events.length; render(); } },15000);
+</script>
+</body>
+</html>
+
