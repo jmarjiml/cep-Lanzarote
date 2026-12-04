@@ -96,20 +96,20 @@ const PAGE_SIZE=4;
 const PAGE_DURATION=15000;
 function makeNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function pageCount(){return Math.max(1,Math.ceil(events.length/PAGE_SIZE));}
-function fitDetails(){document.querySelectorAll('.details').forEach(d=>{const fields=d.querySelectorAll('.title,.room,.hours');fields.forEach(n=>n.style.fontSize='');let sizes=[...fields].map(n=>parseFloat(getComputedStyle(n).fontSize));for(let i=0;i<24&&d.scrollHeight>d.clientHeight+1;i++){sizes=sizes.map(v=>Math.max(11,v*.94));fields.forEach((n,j)=>n.style.fontSize=sizes[j]+'px');}});}
+function fitDetails(){Array.prototype.forEach.call(document.querySelectorAll('.details'),d=>{const fields=d.querySelectorAll('.title,.room,.hours');Array.prototype.forEach.call(fields,n=>n.style.fontSize='');let sizes=Array.prototype.slice.call(fields).map(n=>parseFloat(getComputedStyle(n).fontSize));for(let i=0;i<24&&d.scrollHeight>d.clientHeight+1;i++){sizes=sizes.map(v=>Math.max(11,v*.94));Array.prototype.forEach.call(fields,(n,j)=>n.style.fontSize=sizes[j]+'px');}});}
 function makeTile(e){
   const tile=makeNode('article','tile');
   const poster=makeNode('div','poster');
   const im=makeNode('img','logo');im.alt='Logotipo del CEP Lanzarote';im.src=LOGO;poster.appendChild(im);
   const clean=e.titulo||'Formación';const p=match(clean);
-  if(p){const probe=new Image();probe.referrerPolicy='no-referrer';probe.onload=()=>{if(!im.isConnected)return;im.referrerPolicy='no-referrer';im.alt='Cartel de '+clean;im.onerror=()=>{im.onerror=null;im.className='logo';im.alt='Logotipo del CEP Lanzarote';im.src=LOGO;};im.className='';im.src=p.image;};probe.src=p.image;}
+  if(p){const probe=new Image();probe.referrerPolicy='no-referrer';probe.onload=()=>{if(!document.documentElement.contains(im))return;im.referrerPolicy='no-referrer';im.alt='Cartel de '+clean;im.onerror=()=>{im.onerror=null;im.className='logo';im.alt='Logotipo del CEP Lanzarote';im.src=LOGO;};im.className='';im.src=p.image;};probe.src=p.image;}
   const details=makeNode('div','details');
-  details.append(makeNode('h2','title',clean),makeNode('div','hours',e.inicio&&e.fin?`${e.inicio} – ${e.fin}`:'Todo el día'));
-  const loc=makeNode('div','location');loc.append(makeNode('small','','LUGAR DE IMPARTICIÓN'),makeNode('div','room',e.sala||'Pendiente'));details.appendChild(loc);
-  tile.append(poster,details);return tile;
+  details.appendChild(makeNode('h2','title',clean)); details.appendChild(makeNode('div','hours',e.inicio&&e.fin?`${e.inicio} – ${e.fin}`:'Todo el día'));
+  const loc=makeNode('div','location');loc.appendChild(makeNode('small','','LUGAR DE IMPARTICIÓN'));loc.appendChild(makeNode('div','room',e.sala||'Pendiente'));details.appendChild(loc);
+  tile.appendChild(poster);tile.appendChild(details);return tile;
 }
 function render(){
-  const main=$('main');const pages=pageCount();idx=Math.min(idx,pages-1);main.replaceChildren();
+  const main=$('main');const pages=pageCount();idx=Math.min(idx,pages-1);while(main.firstChild)main.removeChild(main.firstChild);
   if(!events.length){main.className='empty';main.dataset.count='0';main.textContent=day===dayKey()?'Hoy no hay formaciones programadas':'Calendario no disponible';$('pages').textContent='';return;}
   const visible=events.slice(idx*PAGE_SIZE,(idx+1)*PAGE_SIZE);main.className='';main.dataset.count=String(visible.length);main.style.setProperty('--count',visible.length);
   for(const e of visible)main.appendChild(makeTile(e));
@@ -119,7 +119,7 @@ function render(){
 async function posters(){
   const all=await Promise.all(['carteles.json','historico.json'].map(async f=>{try{const r=await fetch(f+'?t='+Date.now());if(!r.ok)throw Error();return (await r.json()).entries||[];}catch{return [];}}));
   const unique=new Map();
-  for(const p of all.flat()) if(p.image&&p.title) unique.set(p.url||p.title,p);
+  for(const p of [].concat.apply([],all)) if(p.image&&p.title) unique.set(p.url||p.title,p);
   if(unique.size) catalog=[...unique.values()];
   render();
 }
@@ -144,7 +144,7 @@ function refresh(){
     day=data.fecha;
     lastOK=Date.now();
     $('status').textContent=events.length+' formación(es) · actualizado '+fmt({hour:'2-digit',minute:'2-digit'});
-    if(previousDay!==day||before!==JSON.stringify(events)){idx=0;render();}
+    if(previousDay!==day||before!==JSON.stringify(events))idx=0; if(!events.length||previousDay!==day||before!==JSON.stringify(events)||!$('main').firstChild)render();
   };
   s.onerror=fail;
   timeout=setTimeout(fail,20000);
